@@ -1,0 +1,227 @@
+MACROS:
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__qrcode_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/gds/gf180mcu_ws_ip__qrcode_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/lef/gf180mcu_ws_ip__qrcode_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__qrcode_id/vh/gf180mcu_ws_ip__qrcode_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__qrcode_id/lib/gf180mcu_ws_ip__qrcode_id.lib
+    instances:
+      qrcode_id:
+        location: [26, 26]
+        orientation: N
+
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__shuttle_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/gds/gf180mcu_ws_ip__shuttle_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/lef/gf180mcu_ws_ip__shuttle_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__shuttle_id/vh/gf180mcu_ws_ip__shuttle_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__shuttle_id/lib/gf180mcu_ws_ip__shuttle_id.lib
+    instances:
+      shuttle_id:
+        location: [26, 175.6]
+        orientation: E
+
+  # required: will be replaced with actual content
+  gf180mcu_ws_ip__project_id:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__project_id/gds/gf180mcu_ws_ip__project_id.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__project_id/lef/gf180mcu_ws_ip__project_id.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__project_id/vh/gf180mcu_ws_ip__project_id.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__project_id/lib/gf180mcu_ws_ip__project_id.lib
+    instances:
+      project_id:
+        location: [175.6, 26]
+        orientation: N
+
+  # required: top right corner marker
+  gf180mcu_ws_ip__marker:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__marker/gds/gf180mcu_ws_ip__marker.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__marker/lef/gf180mcu_ws_ip__marker.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__marker/vh/gf180mcu_ws_ip__marker.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__marker/lib/gf180mcu_ws_ip__marker.lib
+    instances:
+      marker:
+        location: ["expr::($DIE_AREA[2] - (245 + 36))", "expr::($DIE_AREA[3] - (245 + 36))"]
+        orientation: N
+
+  gf180mcu_ws_ip__logo:
+    gds:
+      - dir::../ip/gf180mcu_ws_ip__logo/gds/gf180mcu_ws_ip__logo.gds
+    lef:
+      - dir::../ip/gf180mcu_ws_ip__logo/lef/gf180mcu_ws_ip__logo.lef
+    vh:
+      - dir::../ip/gf180mcu_ws_ip__logo/vh/gf180mcu_ws_ip__logo.v
+    lib:
+      "*":
+        - dir::../ip/gf180mcu_ws_ip__logo/lib/gf180mcu_ws_ip__logo.lib
+    instances:
+      wafer_space_logo:
+        location: [26, "expr::$DIE_AREA[3] - 169.25"]
+        orientation: N
+
+  # 5V SRAM
+  gf180mcu_fd_ip_sram__sram512x8m8wm1:
+    gds:
+      - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/gds/gf180mcu_fd_ip_sram__sram512x8m8wm1.gds
+    lef:
+      - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/lef/gf180mcu_fd_ip_sram__sram512x8m8wm1.lef
+    vh:
+      - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/verilog/gf180mcu_fd_ip_sram__sram512x8m8wm1__blackbox_pp.v
+    lib:
+      "*_tt_025C_5v00":
+        - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/lib/gf180mcu_fd_ip_sram__sram512x8m8wm1__tt_025C_5v00.lib
+      "*_ff_n40C_5v50":
+        - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/lib/gf180mcu_fd_ip_sram__sram512x8m8wm1__ff_n40C_5v50.lib
+      "*_ss_125C_4v50":
+        - pdk_dir::libs.ref/gf180mcu_fd_ip_sram/lib/gf180mcu_fd_ip_sram__sram512x8m8wm1__ss_125C_4v50.lib
+    instances:
+      # Make sure to specify the SRAMs in pdn_cfg.tcl
+      i_chip_core.sram_0:
+        location: [500, 500]
+        orientation: W
+      i_chip_core.sram_1:
+        location: [1185, 500]
+        orientation: E
+      i_chip_core.sram_2:
+        location: [500, 1025]
+        orientation: W
+      i_chip_core.sram_3:
+        location: [1185, 1025]
+        orientation: E
+      i_chip_core.sram_4:
+        location: [500, 1550]
+        orientation: W
+      i_chip_core.sram_5:
+        location: [1185, 1550]
+        orientation: E
+      i_chip_core.sram_6:
+        location: [500, 2075]
+        orientation: W
+      i_chip_core.sram_7:
+        location: [1185, 2075]
+        orientation: E
+      i_chip_core.sram_8:
+        location: [500, 2600]
+        orientation: W
+      i_chip_core.sram_9:
+        location: [1185, 2600]
+        orientation: E
+      i_chip_core.sram_10:
+        location: [500, 3125]
+        orientation: W
+      i_chip_core.sram_11:
+        location: [1185, 3125]
+        orientation: E
+      i_chip_core.sram_12:
+        location: [500, 3650]
+        orientation: W
+      i_chip_core.sram_13:
+        location: [1185, 3650]
+        orientation: E
+      i_chip_core.sram_14:
+        location: [500, 4175]
+        orientation: W
+      i_chip_core.sram_15:
+        location: [1185, 4175]
+        orientation: E
+      i_chip_core.sram_16:
+        location: [2260, 500]
+        orientation: W
+      i_chip_core.sram_17:
+        location: [2945, 500]
+        orientation: E
+      i_chip_core.sram_18:
+        location: [2260, 1025]
+        orientation: W
+      i_chip_core.sram_19:
+        location: [2945, 1025]
+        orientation: E
+      i_chip_core.sram_20:
+        location: [2260, 1550]
+        orientation: W
+      i_chip_core.sram_21:
+        location: [2945, 1550]
+        orientation: E
+      i_chip_core.sram_22:
+        location: [2260, 2075]
+        orientation: W
+      i_chip_core.sram_23:
+        location: [2945, 2075]
+        orientation: E
+      i_chip_core.sram_24:
+        location: [2260, 2600]
+        orientation: W
+      i_chip_core.sram_25:
+        location: [2945, 2600]
+        orientation: E
+      i_chip_core.sram_26:
+        location: [2260, 3125]
+        orientation: W
+      i_chip_core.sram_27:
+        location: [2945, 3125]
+        orientation: E
+      i_chip_core.sram_28:
+        location: [2260, 3650]
+        orientation: W
+      i_chip_core.sram_29:
+        location: [2945, 3650]
+        orientation: E
+      i_chip_core.sram_30:
+        location: [2260, 4175]
+        orientation: W
+      i_chip_core.sram_31:
+        location: [2945, 4175]
+        orientation: E
+
+PDN_MACRO_CONNECTIONS:
+- "i_chip_core.sram_0 VDD VSS VDD VSS"
+- "i_chip_core.sram_1 VDD VSS VDD VSS"
+- "i_chip_core.sram_2 VDD VSS VDD VSS"
+- "i_chip_core.sram_3 VDD VSS VDD VSS"
+- "i_chip_core.sram_4 VDD VSS VDD VSS"
+- "i_chip_core.sram_5 VDD VSS VDD VSS"
+- "i_chip_core.sram_6 VDD VSS VDD VSS"
+- "i_chip_core.sram_7 VDD VSS VDD VSS"
+- "i_chip_core.sram_8 VDD VSS VDD VSS"
+- "i_chip_core.sram_9 VDD VSS VDD VSS"
+- "i_chip_core.sram_10 VDD VSS VDD VSS"
+- "i_chip_core.sram_11 VDD VSS VDD VSS"
+- "i_chip_core.sram_12 VDD VSS VDD VSS"
+- "i_chip_core.sram_13 VDD VSS VDD VSS"
+- "i_chip_core.sram_14 VDD VSS VDD VSS"
+- "i_chip_core.sram_15 VDD VSS VDD VSS"
+- "i_chip_core.sram_16 VDD VSS VDD VSS"
+- "i_chip_core.sram_17 VDD VSS VDD VSS"
+- "i_chip_core.sram_18 VDD VSS VDD VSS"
+- "i_chip_core.sram_19 VDD VSS VDD VSS"
+- "i_chip_core.sram_20 VDD VSS VDD VSS"
+- "i_chip_core.sram_21 VDD VSS VDD VSS"
+- "i_chip_core.sram_22 VDD VSS VDD VSS"
+- "i_chip_core.sram_23 VDD VSS VDD VSS"
+- "i_chip_core.sram_24 VDD VSS VDD VSS"
+- "i_chip_core.sram_25 VDD VSS VDD VSS"
+- "i_chip_core.sram_26 VDD VSS VDD VSS"
+- "i_chip_core.sram_27 VDD VSS VDD VSS"
+- "i_chip_core.sram_28 VDD VSS VDD VSS"
+- "i_chip_core.sram_29 VDD VSS VDD VSS"
+- "i_chip_core.sram_30 VDD VSS VDD VSS"
+- "i_chip_core.sram_31 VDD VSS VDD VSS"
