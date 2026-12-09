@@ -3,9 +3,9 @@ module as16(
     output [15:0] dataout,
     output [15:0] address,
     output        rnw,
-    output        mem_rd,
-    output        mem_wr,
-    input         ce,
+    output        mem_rd,   // this state consumes datain
+    output        mem_wr,   // this state writes dataout
+    input         ce,       // 0 = stall: hold all CPU state
     input         clk,
     input         reset_b
 );

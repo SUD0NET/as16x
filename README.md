@@ -77,7 +77,7 @@ The ALU selects its operations using bits `[10:8]` of the instruction register.
 
 ## AS16X (wafer.space 1x1 slot)
 
-AS16 plus 16 KiB of on-chip SRAM (32 x `gf180mcu_fd_ip_sram__sram512x8m8wm1`) and GPIO, using `gf180mcu_fd_sc_mcu7t5v0` and `gf180mcu_fd_io`. ISA is unchanged; the core gained a clock enable (`ce`) and `mem_rd`/`mem_wr` outputs.
+AS16 plus 16 KiB of on-chip SRAM (32 x `gf180mcu_fd_ip_sram__sram512x8m8wm1`) and GPIO, using `gf180mcu_fd_sc_mcu7t5v0` and `gf180mcu_fd_io`. The ISA is unchanged; the core gained a clock enable (`ce`) and `mem_rd`/`mem_wr` outputs.
 
 ### Memory map (16-bit word addresses)
 | Range | Use | Cycles per access |
@@ -103,7 +103,7 @@ The CPU resets to `0x0000`, which is external: SRAM is empty at power-up, so boo
 Inputs have pull-downs enabled. Reset release is synchronised, so execution starts two clocks after `rst_n` rises.
 
 ### Build and test
-`make librelane` builds the chip, `make sim` runs the test (several minutes), and `STRIDE=16 make sim-gl` runs a shortened gate-level test. If you move macros, edit and rerun `scripts/gen_as16x.py`.
+The CPU is a hard macro (500 x 360 um) at the bottom left, with the SRAM as a 4 wide x 8 tall array above it. `make cpu-macro` hardens the CPU into `ip/as16`; `make librelane` does this first if needed, then builds the chip. `make drc-summary` lists DRC violations by rule and location. Custom art goes in `ip/as16x_art/gds/as16x_art.gds` (400 x 360 um at 3030,500; keep the cell name and size, Metal1-Metal3 only). `make sim` runs the test (several minutes), and `STRIDE=16 make sim-gl` runs a shortened gate-level test. If you move macros, edit and rerun `scripts/gen_as16x.py`.
 
 ---
 

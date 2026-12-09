@@ -136,6 +136,17 @@ async def test_sram_gpio_exec(dut):
     await run_program(dut, random_wait=True)
 
 
+def cell_sim_model(vendor: Path, out: Path):
+    """Give flip-flop outputs 1 ns of delay. With zero delay, unequal clock
+    tree depths in the layout netlist can let data race ahead of the clock."""
+    text, count = re.subn(r"\b(not|buf)(\s+MGM_BG_\d+\(\s*QN?\s*,\s*IQ\d+\s*\))",
+                          r"\1 #1\2", vendor.read_text())
+    assert count, "no flip-flop outputs found in the cell models"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text("`timescale 1ns/1ps\n" + text)
+    return out
+
+
 def sram_sim_model(vendor: Path, out: Path):
     """The vendor model samples 100 ps after CLK, which races in zero-delay
     simulation. Wrap it so that every non-clock input arrives 1 ns late."""
@@ -173,7 +184,11 @@ def chip_top_runner():
 
     if gl:
         netlist = Path(os.getenv("NETLIST", here / "../final/pnl/chip_top.pnl.v"))
-        sources = [pdk / scl / "verilog" / f"{scl}.v", pdk / scl / "verilog/primitives.v", netlist]
+        cells = cell_sim_model(pdk / scl / "verilog" / f"{scl}.v", here / "sim_build/cells_sim.v")
+        sources = [cells, pdk / scl / "verilog/primitives.v", netlist]
+        cpu = here / "../ip/as16/pnl/as16.pnl.v"
+        if cpu.exists():
+            sources.append(cpu)
         defines.update({"FUNCTIONAL": True, "USE_POWER_PINS": True})
     else:
         sources = [here / "../src/chip_top.sv", here / "../src/chip_core.sv", here / "../src/as16.v"]

@@ -1,0 +1,19 @@
+VERSION 5.7 ;
+  NOWIREEXTENSIONATPIN ON ;
+  DIVIDERCHAR "/" ;
+  BUSBITCHARS "[]" ;
+MACRO as16x_art
+  CLASS BLOCK ;
+  FOREIGN as16x_art ;
+  ORIGIN 0.000 0.000 ;
+  SIZE 400 BY 360 ;
+  OBS
+      LAYER Metal1 ;
+        RECT 0.0 0.0 400 360 ;
+      LAYER Metal2 ;
+        RECT 0.0 0.0 400 360 ;
+      LAYER Metal3 ;
+        RECT 0.0 0.0 400 360 ;
+  END
+END as16x_art
+END LIBRARY

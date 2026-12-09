@@ -79,23 +79,37 @@ defines:
 	$(file >>src/generated_defines.svh,`define ${SRAM_DEFINE})
 .PHONY: defines
 
-librelane: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+AS16_LEF = ip/as16/lef/as16.lef
+
+drc-summary: ## Summarise KLayout/Magic DRC reports of the latest run
+	python3 scripts/drc_summary.py
+.PHONY: drc-summary
+
+cpu-macro: clone-pdk ## Harden the AS16 CPU macro into ip/as16
+	librelane librelane/as16/config.yaml --pdk ${PDK} --pdk-root ${PDK_ROOT} --manual-pdk --scl ${SCL} --save-views-to $(MAKEFILE_DIR)/ip/as16
+.PHONY: cpu-macro
+
+# Built automatically when missing or when the CPU sources change
+$(AS16_LEF): src/as16.v librelane/as16/config.yaml librelane/as16/pin_order.cfg
+	$(MAKE) cpu-macro
+
+librelane: clone-pdk defines $(AS16_LEF) ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane
 
-librelane-condensed: clone-pdk defines ## Run LibreLane flow (synthesis, PnR, verification)
+librelane-condensed: clone-pdk defines $(AS16_LEF) ## Run LibreLane flow (synthesis, PnR, verification)
 	SRAM_DEFINE=${SRAM_DEFINE} librelane --condensed ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final
 .PHONY: librelane-condensed
 
-librelane-nodrc: clone-pdk defines ## Run LibreLane flow without DRC checks
+librelane-nodrc: clone-pdk defines $(AS16_LEF) ## Run LibreLane flow without DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.Antenna --skip KLayout.DRC --skip Magic.DRC
 .PHONY: librelane-nodrc
 
-librelane-klayoutdrc: clone-pdk defines ## Run LibreLane flow without magic DRC checks
+librelane-klayoutdrc: clone-pdk defines $(AS16_LEF) ## Run LibreLane flow without magic DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip Magic.DRC
 .PHONY: librelane-klayoutdrc
 
-librelane-magicdrc: clone-pdk defines ## Run LibreLane flow without KLayout DRC checks
+librelane-magicdrc: clone-pdk defines $(AS16_LEF) ## Run LibreLane flow without KLayout DRC checks
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --save-views-to $(MAKEFILE_DIR)/final --skip KLayout.DRC
 .PHONY: librelane-magicdrc
 
@@ -107,7 +121,7 @@ librelane-klayout: clone-pdk defines ## Open the last run in KLayout
 	SRAM_DEFINE=${SRAM_DEFINE} librelane ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS} --last-run --flow OpenInKLayout
 .PHONY: librelane-klayout
 
-librelane-padring: clone-pdk defines ## Only create the padring
+librelane-padring: clone-pdk defines $(AS16_LEF) ## Only create the padring
 	python3 scripts/padring.py ${LIBRELANE_CONFIGS} ${LIBRELANE_OPTS}
 .PHONY: librelane-padring
 

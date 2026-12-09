@@ -9,12 +9,12 @@ module tb;
     wire [39:0] bidir_PAD;
     wire [1:0]  analog_PAD;
     `ifdef USE_POWER_PINS
-    supply1 VDD, DVDD;
-    supply0 VSS, DVSS;
+    supply1 VDD;
+    supply0 VSS;
     `endif
 
     chip_top dut (
-        `ifdef USE_POWER_PINS .VDD(VDD), .VSS(VSS), .DVDD(DVDD), .DVSS(DVSS), `endif
+        `ifdef USE_POWER_PINS .VDD(VDD), .VSS(VSS), `endif  // the netlist has no DVDD/DVSS ports
         .clk_PAD(clk_PAD), .rst_n_PAD(rst_n_PAD), .input_PAD(input_PAD),
         .bidir_PAD(bidir_PAD), .analog_PAD(analog_PAD));
 

@@ -1,4 +1,4 @@
-"""minimal AS16 assembler used by tb"""
+"""Minimal AS16 assembler used by the testbench."""
 LD, ADD, AND, OR, XOR, ROR, ADC, STO = range(8)
 ALWAYS, IF_Z, IF_NZ = 0xC000, 0x8000, 0xA000
 PC = 15
