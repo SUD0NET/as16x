@@ -73,7 +73,7 @@ def make_art_placeholder():
         (d / sub).mkdir(parents=True, exist_ok=True)
     lef = d / f"lef/{n}.lef"
     if not lef.exists():
-        obs = "".join(f"      LAYER Metal{i} ;\n        RECT 0.0 0.0 {ART_W} {ART_H} ;\n" for i in (1, 2, 3))
+        obs = "".join(f"      LAYER Metal{i} ;\n        RECT 0.0 0.0 {ART_W} {ART_H} ;\n" for i in (1, 2, 3, 4, 5))
         lef.write_text(f"""VERSION 5.7 ;
   NOWIREEXTENSIONATPIN ON ;
   DIVIDERCHAR "/" ;
@@ -93,7 +93,21 @@ END LIBRARY
         vh.write_text(f"(* blackbox *)\nmodule {n};\nendmodule\n")
     lib = d / f"lib/{n}.lib"
     if not lib.exists():
-        lib.write_text(f"library ({n}) {{\n  cell ({n}) {{\n  }}\n}}\n")
+        # same header as the template's logo .lib; OpenSTA rejects a library without thresholds
+        lib.write_text(f"""library ({n}) {{
+  input_threshold_pct_fall: 50.0;
+  input_threshold_pct_rise: 50.0;
+  output_threshold_pct_fall: 50.0;
+  output_threshold_pct_rise: 50.0;
+  slew_lower_threshold_pct_fall: 20.0;
+  slew_lower_threshold_pct_rise: 20.0;
+  slew_upper_threshold_pct_fall: 80.0;
+  slew_upper_threshold_pct_rise: 80.0;
+
+  cell ({n}) {{
+  }}
+}}
+""")
     gds = d / f"gds/{n}.gds"
     if not gds.exists():
         import klayout.db as db
