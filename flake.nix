@@ -75,6 +75,7 @@
 
                 # For logo generation
                 pillow
+                gdstk
               ];
           });
         }
