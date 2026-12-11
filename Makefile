@@ -81,6 +81,14 @@ defines:
 
 AS16_LEF = ip/as16/lef/as16.lef
 
+art: ## Draw the art macro and DRC it with the foundry deck (kilroy.png, as16.png)
+	PDK_ROOT=${PDK_ROOT} python3 scripts/make_art.py
+.PHONY: art
+
+art-patch: ## Patch orig.gds with the art -> chip_top.gds, DRC around it (no flow re-run)
+	PDK_ROOT=${PDK_ROOT} python3 scripts/make_art.py --orig orig.gds
+.PHONY: art-patch
+
 drc-summary: ## Summarise KLayout/Magic DRC reports of the latest run
 	python3 scripts/drc_summary.py
 .PHONY: drc-summary
