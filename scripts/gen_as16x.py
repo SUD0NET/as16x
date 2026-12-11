@@ -114,7 +114,8 @@ END LIBRARY
         ly = db.Layout()
         ly.dbu = 0.001
         top = ly.create_cell(n)
-        top.shapes(ly.layer(0, 0)).insert(db.DBox(0, 0, ART_W, ART_H))   # boundary only
+        top.shapes(ly.layer(0, 0)).insert(db.DBox(0, 0, ART_W, ART_H))   # boundary
+        top.shapes(ly.layer(152, 5)).insert(db.DBox(0, 0, ART_W, ART_H))  # PMNDMY: no dummy fill
         ly.write(str(gds))
 
 
