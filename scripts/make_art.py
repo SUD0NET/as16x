@@ -464,7 +464,8 @@ def patch_top_gds(art_ly, orig_path, out_path, run_drc=True):
 
     art_cell = top_ly.cell(CELL)
     if art_cell is None:
-        sys.exit(f"{orig_path} has no cell named {CELL}: it must come from a build that includes the art macro")
+        probe(orig_path)
+        sys.exit(2)
     tops = top_ly.top_cells()
     top = next((t for t in tops if t.name == "chip_top"), tops[0])
 
@@ -525,6 +526,38 @@ def patch_top_gds(art_ly, orig_path, out_path, run_drc=True):
     return n
 
 
+def probe(path, quiet=False):
+    """Report whether a chip GDS contains the art macro, where, and with how many shapes."""
+    ly = db.Layout()
+    ly.read(str(path))
+    say = (lambda *_: None) if quiet else print
+    tops = [t.name for t in ly.top_cells()]
+    say(f"{path}: top cell(s) {tops}, {ly.cells()} cells")
+    art = ly.cell(CELL)
+    if art is None:
+        near = [c.name for c in ly.each_cell() if "art" in c.name.lower()]
+        say(f"  NO cell named {CELL}.  cells with 'art' in the name: {near or 'none'}")
+        say("  -> the chip build did not include the art macro. Check that the build's netlist has the instance "
+            "'art' (chip_top.sv) and that librelane/macros/macros_5v.yaml lists as16x_art.")
+        return None
+    top = next((t for t in ly.top_cells() if t.name == "chip_top"), ly.top_cells()[0])
+    it = top.begin_shapes_rec(ly.layer(*OUTLINE))
+    it.select_cells([art.cell_index()])
+    placed = db.Region(it).merged()
+    if placed.is_empty():
+        say(f"  cell {CELL} exists but is not placed under {top.name}")
+        return None
+    box = placed.bbox()
+    say(f"  {CELL} placed at {box * ly.dbu}")
+    counts = {}
+    for name, lay in (("Metal1", M1), ("Metal2", M2), ("Metal3", M3), ("Metal4", M4), ("Metal5", M5), ("PMNDMY", PMNDMY)):
+        li = ly.find_layer(*lay)
+        n = 0 if li is None else (db.Region(top.begin_shapes_rec_overlapping(li, box)) & db.Region(box)).count()
+        counts[name] = n
+    say("  shapes inside the block: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    return counts
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("kilroy", nargs="?", help="image for Kilroy (default: kilroy.png)")
@@ -532,7 +565,10 @@ def main():
     ap.add_argument("--orig", default=None, help="finished chip GDS to patch (default: orig.gds if present)")
     ap.add_argument("--out", default=str(PATCHED_GDS), help="patched chip GDS to write")
     ap.add_argument("--no-drc", action="store_true", help="skip the foundry DRC deck")
+    ap.add_argument("--probe", metavar="GDS", help="only report whether GDS contains the art macro, then exit")
     a = ap.parse_args()
+    if a.probe:
+        sys.exit(0 if probe(Path(a.probe)) else 2)
 
     log("Drawing art block...")
     art_ly = build_art_layout(Path(a.kilroy) if a.kilroy else DEFAULT_KILROY,
@@ -546,9 +582,21 @@ def main():
 
     orig = Path(a.orig) if a.orig else ORIG_GDS
     if orig.exists():
-        bad += patch_top_gds(art_ly, orig, Path(a.out), run_drc=not a.no_drc)
+        out = Path(a.out)
+        bad += patch_top_gds(art_ly, orig, out, run_drc=not a.no_drc)
+        counts = probe(out)
+        if not counts or counts["Metal5"] == 0:
+            print("\n*** FAILED: the art is NOT in the patched GDS ***")
+            sys.exit(2)
+        print(f"\nOK: art macro is in {out.resolve()}")
+    elif a.orig:
+        print(f"\n*** NOT PATCHED: {orig} does not exist ***")
+        sys.exit(2)
     else:
-        log(f"{orig} not found: not patching (copy the chip's GDS to orig.gds, or use --orig)")
+        print(f"\nArt macro written to {OUT}, but NO chip GDS was patched: {orig} not found.\n"
+              f"To patch a finished chip: copy its GDS (final/gds/chip_top.gds) to {ORIG_GDS.name} next to "
+              f"{SCRIPT_DIR.name}/ or the project root, or run with --orig PATH.\n"
+              f"Otherwise just re-run the flow: it picks up {OUT.relative_to(ROOT)}.")
     sys.exit(1 if bad else 0)
 
 
