@@ -86,7 +86,7 @@ art: ## Draw the art macro and DRC it with the foundry deck (kilroy.png, as16.pn
 .PHONY: art
 
 art-patch: ## Patch orig.gds with the art -> chip_top.gds, DRC around it (no flow re-run)
-	PDK_ROOT=${PDK_ROOT} python3 scripts/make_art.py --orig orig.gds
+	PDK_ROOT=${PDK_ROOT} python3 scripts/make_art.py --orig $${ORIG:-orig.gds}
 .PHONY: art-patch
 
 drc-summary: ## Summarise KLayout/Magic DRC reports of the latest run
