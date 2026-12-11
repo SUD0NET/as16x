@@ -7,6 +7,10 @@ meta:
     KLayout.Render: null
     +KLayout.SealRing: KLayout.Render
 
+    # Insert the generated art macro GDS into the final GDS (after SealRing/Filler,
+    # before Density, Magic.DRC and KLayout.DRC). See scripts/art_step.py
+    "-KLayout.Density": Custom.InsertArt
+
 DESIGN_NAME: chip_top
 VERILOG_FILES:
 - dir::../src/chip_top.sv
