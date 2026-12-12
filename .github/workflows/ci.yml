@@ -83,26 +83,23 @@ jobs:
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
-      - name: Generate and DRC the art macro
-        id: art
+      - name: Implement the Chip
+        id: impl
         if: success() || failure()
         run: |
+          # 1. draw the art macro + foundry DRC on it (fails the step if not clean)
           set -o pipefail
           nix develop --command make art 2>&1 | tee art.log
-          # make_art.py silently skips the DRC if klayout or the PDK deck is missing: don't allow that in CI
-          ! grep -q "DRC skipped" art.log
-      - name: Upload art macro GDS
+          # make_art.py silently skips the DRC if klayout or the PDK deck is missing: not allowed in CI
+          if grep -q "DRC skipped" art.log; then echo "art DRC was skipped"; exit 1; fi
+          # 2. the flow reads ip/as16x_art/gds/as16x_art.gds as a macro: the art is implemented in the chip
+          nix develop --command make librelane-condensed ART_REGEN=0
+      - name: Upload art macro IP (gds, lef, lib, vh)
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
-          name: as16x_art_gds
-          path: ip/as16x_art/gds/as16x_art.gds
-      - name: Implement the Chip
-        id: impl
-        # Never build with a stale/placeholder art macro: only run if the art was generated and is DRC clean
-        if: (success() || failure()) && steps.art.outcome == 'success'
-        run: |
-          nix develop --command make librelane-condensed ART_REGEN=0
+          name: as16x_art_ip
+          path: ip/as16x_art/
       - name: Verify the art is in the final GDS
         if: (success() || failure()) && hashFiles('final/gds/*.gds') != ''
         run: |
