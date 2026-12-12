@@ -20,6 +20,7 @@ Two ways to get the art onto the chip:
 import argparse
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -332,20 +333,30 @@ DRC_TABLES = ["metal1", "metal2", "metal3", "metal4", "metaltop", "mslot", "geom
               "dummy_metal1", "dummy_metal2", "dummy_metal3", "dummy_metal4", "dummy_metal5"]
 
 
-def find_run_drc():
-    cands = []
-    for env in ("PDK_ROOT",):
-        if os.environ.get(env):
-            cands.append(Path(os.environ[env]))
-    cands += [ROOT / "gf180mcu", Path.home() / ".ciel"]
-    for base in cands:
-        if not base.exists():
-            continue
-        for p in base.glob("**/gf180mcuD/libs.tech/klayout/tech/drc/run_drc.py"):
-            return p
-        for p in base.glob("gf180mcuD/libs.tech/klayout/tech/drc/run_drc.py"):
+DRC_REL = "gf180mcuD/libs.tech/klayout/tech/drc"
+
+
+def pdk_bases():
+    bases = []
+    if os.environ.get("PDK_ROOT"):
+        bases.append(Path(os.environ["PDK_ROOT"]))
+    bases += [ROOT / "gf180mcu", Path.home() / ".ciel"]
+    return [b for b in bases if b.exists()]
+
+
+def find_pdk_drc_file(name):
+    """Find libs.tech/klayout/tech/drc/<name> in the PDK (via the gf180mcuD link, or inside ciel/)."""
+    for base in pdk_bases():
+        direct = base / DRC_REL / name
+        if direct.exists():
+            return direct
+        for p in base.glob(f"**/{DRC_REL}/{name}"):
             return p
     return None
+
+
+def find_run_drc():
+    return find_pdk_drc_file("run_drc.py")
 
 
 def parse_lyrdb(path):
@@ -369,22 +380,46 @@ def parse_lyrdb(path):
 
 
 def foundry_drc(gds, topcell, label, ignore_outside=None):
-    """Run the PDK's own KLayout DRC deck on `gds`. Returns the number of violations.
+    """Run the PDK's own KLayout DRC on `gds`. Returns the number of violations.
 
+    Uses the PDK's run_drc.py when present, otherwise the plain gf180mcu.drc deck
+    (same call as ip/gf180mcu_ws_ip__logo/Makefile).
     ignore_outside: (x0, y0, x1, y1) in um; violations outside it are ignored (cut edges of a clip)."""
+    klayout = shutil.which("klayout")
     run_drc = find_run_drc()
-    if run_drc is None or subprocess.run(["which", "klayout"], capture_output=True).returncode != 0:
-        log(f"DRC skipped for {label}: need the klayout application and the PDK "
-            f"(set PDK_ROOT; looked for libs.tech/klayout/tech/drc/run_drc.py)")
+    deck = find_pdk_drc_file("gf180mcu.drc")
+    if klayout is None or (run_drc is None and deck is None):
+        roots = [str(b) for b in pdk_bases()]
+        log(f"DRC skipped for {label}: need the klayout application and the PDK deck")
+        log(f"  klayout application : {klayout or 'NOT FOUND on PATH'}")
+        log(f"  run_drc.py          : {run_drc or 'not found'}")
+        log(f"  gf180mcu.drc        : {deck or 'not found'}")
+        log(f"  PDK_ROOT            : {os.environ.get('PDK_ROOT', '(unset)')}   searched: {roots or 'nothing exists'}")
+        for b in pdk_bases():
+            try:
+                log(f"  ls {b}: {sorted(x.name for x in b.iterdir())[:20]}")
+            except OSError:
+                pass
         return 0
-    log(f"foundry DRC on {label} ...")
+    log(f"foundry DRC on {label} ({'run_drc.py' if run_drc else 'gf180mcu.drc'}) ...")
     with tempfile.TemporaryDirectory() as run_dir:
-        cmd = [sys.executable, str(run_drc), f"--path={gds}", "--variant=D", f"--topcell={topcell}",
-               f"--run_dir={run_dir}", "--mp=4"] + [f"--table={t}" for t in DRC_TABLES]
-        subprocess.run(cmd, capture_output=True, text=True)
+        if run_drc:
+            cmd = [sys.executable, str(run_drc), f"--path={gds}", "--variant=D", f"--topcell={topcell}",
+                   f"--run_dir={run_dir}", "--mp=4"] + [f"--table={t}" for t in DRC_TABLES]
+        else:
+            cmd = [klayout, "-b", "-zz", "-r", str(deck), "-rd", f"input={gds}",
+                   "-rd", f"report={Path(run_dir) / 'art.lyrdb'}", "-rd", "feol=false", "-rd", "beol=true",
+                   "-rd", f"topcell={topcell}"]
+        res = subprocess.run(cmd, capture_output=True, text=True)
         items = []
-        for rdb in Path(run_dir).glob("*.lyrdb"):
+        reports = list(Path(run_dir).glob("*.lyrdb"))
+        for rdb in reports:
             items += parse_lyrdb(rdb)
+        if not reports:
+            log(f"foundry DRC on {label}: FAILED TO RUN (exit {res.returncode}, no report written)")
+            for line in (res.stdout + res.stderr).strip().splitlines()[-15:]:
+                print(f"      {line}")
+            return 1
     if ignore_outside:
         x0, y0, x1, y1 = ignore_outside
         items = [i for i in items if i[1] is None or (x0 <= i[1] <= x1 and y0 <= i[2] <= y1)]
