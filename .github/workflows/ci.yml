@@ -83,10 +83,37 @@ jobs:
           # cocotb also returns 0 upon failure
           # check the simulation results
           ! grep failure cocotb/sim_build/results.xml
-      - name: Implement the Chip
+      - name: Generate and DRC the art macro
+        id: art
         if: success() || failure()
         run: |
-          nix develop --command make librelane-condensed
+          set -o pipefail
+          nix develop --command make art 2>&1 | tee art.log
+          # make_art.py silently skips the DRC if klayout or the PDK deck is missing: don't allow that in CI
+          ! grep -q "DRC skipped" art.log
+      - name: Upload art macro GDS
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: as16x_art_gds
+          path: ip/as16x_art/gds/as16x_art.gds
+      - name: Implement the Chip
+        id: impl
+        # Never build with a stale/placeholder art macro: only run if the art was generated and is DRC clean
+        if: (success() || failure()) && steps.art.outcome == 'success'
+        run: |
+          nix develop --command make librelane-condensed ART_REGEN=0
+      - name: Verify the art is in the final GDS
+        if: (success() || failure()) && hashFiles('final/gds/*.gds') != ''
+        run: |
+          nix develop --command python3 -c "
+          import sys, glob
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import make_art
+          c = make_art.probe(Path(glob.glob('final/gds/*.gds')[0]))
+          sys.exit(0 if c and c['Metal5'] > 0 else 1)
+          "
       - name: Create summary
         if: success() || failure()
         run: |
