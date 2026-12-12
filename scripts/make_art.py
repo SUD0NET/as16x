@@ -12,7 +12,7 @@ Files used (looked up next to this script, then in the project root):
 Needs: pip install gdstk pillow klayout ;  klayout application + PDK for the DRC step.
 
 Two ways to get the art onto the chip:
-  1. make art      writes ip/as16x_art/gds/as16x_art.gds; the normal flow then includes it,
+  1. make art      writes the whole IP (ip/as16x_art/{gds,lef,lib,vh}, like the other IPs); the flow then includes it,
                    keeps dummy fill out of the block (PMNDMY marker), and cuts the power grid around it.
   2. patching      replaces the art inside an existing chip GDS, removes the dummy fill the flow put
                    there, and DRCs a window around the block, so no full-chip run or upload is needed.
@@ -558,11 +558,59 @@ def probe(path, quiet=False):
     return counts
 
 
+# --------------------------------------------------------------------------------------
+# the other views of the macro, same layout and format as the other IPs (ip/gf180mcu_ws_ip__*):
+#   gds/<cell>.gds  lef/<cell>.lef  lib/<cell>.lib  vh/<cell>.v   (blackbox)
+# --------------------------------------------------------------------------------------
+IP_DIR = ROOT / "ip" / CELL
+LEF_LAYERS = ["Metal1", "Metal2", "Metal3", "Metal4", "Metal5"]
+
+
+def write_ip_views():
+    lef = (
+        "VERSION 5.7 ;\n"
+        "  NOWIREEXTENSIONATPIN ON ;\n"
+        '  DIVIDERCHAR "/" ;\n'
+        '  BUSBITCHARS "[]" ;\n'
+        f"MACRO {CELL}\n"
+        "  CLASS BLOCK ;\n"
+        f"  FOREIGN {CELL} ;\n"
+        "  ORIGIN 0.000 0.000 ;\n"
+        f"  SIZE {W} BY {H} ;\n"
+        "  OBS\n"
+        + "".join(f"      LAYER {m} ;\n        RECT 0.0 0.0 {W} {H} ;\n" for m in LEF_LAYERS)
+        + "  END\n"
+        f"END {CELL}\n"
+        "END LIBRARY\n"
+    )
+    lib = (
+        f"library ({CELL}) {{\n"
+        "  input_threshold_pct_fall: 50.0;\n"
+        "  input_threshold_pct_rise: 50.0;\n"
+        "  output_threshold_pct_fall: 50.0;\n"
+        "  output_threshold_pct_rise: 50.0;\n"
+        "  slew_lower_threshold_pct_fall: 20.0;\n"
+        "  slew_lower_threshold_pct_rise: 20.0;\n"
+        "  slew_upper_threshold_pct_fall: 80.0;\n"
+        "  slew_upper_threshold_pct_rise: 80.0;\n"
+        "  \n"
+        f"  cell ({CELL}) {{\n"
+        "  }\n"
+        "}\n"
+    )
+    vh = f"(* blackbox *)\nmodule {CELL};\nendmodule\n"
+    for sub, ext, text in (("lef", "lef", lef), ("lib", "lib", lib), ("vh", "v", vh)):
+        f = IP_DIR / sub / f"{CELL}.{ext}"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+        log(f"wrote {f.relative_to(ROOT)}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("kilroy", nargs="?", help="image for Kilroy (default: kilroy.png)")
     ap.add_argument("--as16", default=None, help="image for the top-left corner (default: as16.png)")
-    ap.add_argument("--orig", default=None, help="finished chip GDS to patch (default: orig.gds if present)")
+    ap.add_argument("--orig", default=None, help="finished chip GDS to patch (only patches when given; plain runs never patch)")
     ap.add_argument("--out", default=str(PATCHED_GDS), help="patched chip GDS to write")
     ap.add_argument("--no-drc", action="store_true", help="skip the foundry DRC deck")
     ap.add_argument("--probe", metavar="GDS", help="only report whether GDS contains the art macro, then exit")
@@ -576,12 +624,18 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     art_ly.write(str(OUT))
     log(f"wrote {OUT}")
+    write_ip_views()  # lef / lib / blackbox vh, like the other IPs
 
     check(art_ly)
     bad = 0 if a.no_drc else foundry_drc(OUT, CELL, "art macro")
 
-    orig = Path(a.orig) if a.orig else ORIG_GDS
-    if orig.exists():
+    # Patching only happens when --orig is given explicitly (make art-patch). A plain `make art`
+    # never looks for or touches a chip GDS: the flow ("Implement the Chip") picks up OUT as a macro.
+    if a.orig:
+        orig = Path(a.orig)
+        if not orig.exists():
+            print(f"\n*** NOT PATCHED: {orig} does not exist ***")
+            sys.exit(2)
         out = Path(a.out)
         bad += patch_top_gds(art_ly, orig, out, run_drc=not a.no_drc)
         counts = probe(out)
@@ -589,14 +643,8 @@ def main():
             print("\n*** FAILED: the art is NOT in the patched GDS ***")
             sys.exit(2)
         print(f"\nOK: art macro is in {out.resolve()}")
-    elif a.orig:
-        print(f"\n*** NOT PATCHED: {orig} does not exist ***")
-        sys.exit(2)
     else:
-        print(f"\nArt macro written to {OUT}, but NO chip GDS was patched: {orig} not found.\n"
-              f"To patch a finished chip: copy its GDS (final/gds/chip_top.gds) to {ORIG_GDS.name} next to "
-              f"{SCRIPT_DIR.name}/ or the project root, or run with --orig PATH.\n"
-              f"Otherwise just re-run the flow: it picks up {OUT.relative_to(ROOT)}.")
+        log(f"art macro written to {OUT.relative_to(ROOT)}; the flow will implement it")
     sys.exit(1 if bad else 0)
 
 
