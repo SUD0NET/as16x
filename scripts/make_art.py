@@ -334,6 +334,8 @@ DRC_TABLES = ["metal1", "metal2", "metal3", "metal4", "metaltop", "mslot", "geom
 
 
 DRC_REL = "gf180mcuD/libs.tech/klayout/tech/drc"
+# density rules the plain deck reports once at the centre of a lone macro (see foundry_drc)
+WHOLE_CELL_DENSITY_RULES = {"DCF.1b", "PL.8", "M1.4", "M2.4", "M3.4", "M4.4", "M5.4", "MT.3"}
 
 
 def pdk_bases():
@@ -423,6 +425,18 @@ def foundry_drc(gds, topcell, label, ignore_outside=None):
     if ignore_outside:
         x0, y0, x1, y1 = ignore_outside
         items = [i for i in items if i[1] is None or (x0 <= i[1] <= x1 and y0 <= i[2] <= y1)]
+    if topcell == CELL and deck is not None and run_drc is None:
+        # The plain gf180mcu.drc deck also runs the density rules. On a lone macro those are reported
+        # once, at the centre of the whole cell, and can't be met (no poly/COMP, a sparse top metal).
+        # They are chip-level checks: the flow's full-chip DRC excludes density and its density check
+        # runs on the finished chip. Only these rules, only at the cell centre, are ignored.
+        cx, cy = W / 2, H / 2
+        whole = [i for i in items if i[0] in WHOLE_CELL_DENSITY_RULES and i[1] is not None
+                 and abs(i[1] - cx) <= 1.0 and abs(i[2] - cy) <= 1.0]
+        if whole:
+            log(f"foundry DRC on {label}: ignoring {len(whole)} whole-cell density rule(s) "
+                f"({', '.join(sorted({i[0] for i in whole}))}) - chip-level checks, not geometry errors")
+            items = [i for i in items if i not in whole]
     if not items:
         log(f"foundry DRC on {label}: CLEAN")
         return 0
