@@ -73,8 +73,9 @@
                 # For KLayout Python DRC runner
                 docopt
 
-                # For logo generation
+                # For logo and art generation
                 pillow
+                gdstk
               ];
           });
         }
